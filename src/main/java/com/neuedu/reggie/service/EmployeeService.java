@@ -1,5 +1,6 @@
 package com.neuedu.reggie.service;
 
+import com.neuedu.reggie.dto.employee.EmployeeAccountResponse;
 import com.neuedu.reggie.entity.EmployeeAccount;
 import com.neuedu.reggie.exception.BusinessException;
 import com.neuedu.reggie.mapper.EmployeeMapper;
@@ -23,5 +24,9 @@ public class EmployeeService {
         return findByUsername(username)
                 .filter(EmployeeAccount::enabled)
                 .orElseThrow(() -> new BusinessException(BusinessException.Reason.SESSION_EXPIRED, "登录已失效，请重新登录。"));
+    }
+
+    public Optional<EmployeeAccountResponse> findById(long id){
+        return employees.findById(id);
     }
 }

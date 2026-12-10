@@ -1,5 +1,6 @@
 package com.neuedu.reggie.mapper;
 
+import com.neuedu.reggie.dto.employee.EmployeeAccountResponse;
 import com.neuedu.reggie.entity.EmployeeAccount;
 import java.util.Optional;
 import org.apache.ibatis.annotations.Insert;
@@ -26,4 +27,11 @@ public interface EmployeeMapper {
             """)
     int insertIfAbsent(@Param("username") String username, @Param("displayName") String displayName,
                        @Param("passwordHash") String passwordHash);
+
+    @Select("""
+            SELECT id, username, display_name AS displayName
+            FROM dbo.employee
+            WHERE id=#{id}
+            """ )
+    Optional<EmployeeAccountResponse> findById(@Param("id") long id);
 }
