@@ -1,7 +1,9 @@
 package com.neuedu.reggie.mapper;
 
 import com.neuedu.reggie.dto.employee.EmployeeAccountResponse;
+import com.neuedu.reggie.dto.employee.EmployeeListItemResponse;
 import com.neuedu.reggie.entity.EmployeeAccount;
+import java.util.List;
 import java.util.Optional;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
@@ -34,4 +36,6 @@ public interface EmployeeMapper {
             WHERE id=#{id}
             """ )
     Optional<EmployeeAccountResponse> findById(@Param("id") long id);
+
+    List<EmployeeListItemResponse> list(@Param("name") String name, @Param("status") Integer status);
 }

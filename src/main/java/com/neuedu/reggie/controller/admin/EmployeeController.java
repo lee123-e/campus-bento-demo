@@ -2,7 +2,11 @@ package com.neuedu.reggie.controller.admin;
 
 import com.neuedu.reggie.dto.Result;
 import com.neuedu.reggie.dto.employee.EmployeeAccountResponse;
+import com.neuedu.reggie.dto.employee.EmployeeListItemResponse;
 import com.neuedu.reggie.service.EmployeeService;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,7 +20,14 @@ public class EmployeeController {
     public EmployeeController(EmployeeService employees){
             this.employees=employees;
     }
-    @GetMapping
+    @GetMapping(params = "!id")
+    public Result<List<EmployeeListItemResponse>> list(
+            @RequestParam(name = "name", required = false) String name,
+            @RequestParam(name = "status", required = false) @Min(0) @Max(1) Integer status) {
+        return Result.success(employees.list(name, status));
+    }
+
+    @GetMapping(params = "id")
     public ResponseEntity<Result<EmployeeAccountResponse>> findById(
             @RequestParam(name = "id", required = false) String id) {
         // 先以字符串接收，让缺少编号、空值和格式错误统一返回 Result。

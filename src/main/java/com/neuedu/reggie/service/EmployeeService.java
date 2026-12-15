@@ -1,9 +1,11 @@
 package com.neuedu.reggie.service;
 
 import com.neuedu.reggie.dto.employee.EmployeeAccountResponse;
+import com.neuedu.reggie.dto.employee.EmployeeListItemResponse;
 import com.neuedu.reggie.entity.EmployeeAccount;
 import com.neuedu.reggie.exception.BusinessException;
 import com.neuedu.reggie.mapper.EmployeeMapper;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Service;
 
@@ -24,6 +26,11 @@ public class EmployeeService {
         return findByUsername(username)
                 .filter(EmployeeAccount::enabled)
                 .orElseThrow(() -> new BusinessException(BusinessException.Reason.SESSION_EXPIRED, "登录已失效，请重新登录。"));
+    }
+
+    public List<EmployeeListItemResponse> list(String name, Integer status) {
+        String normalizedName = name == null ? null : name.strip();
+        return employees.list(normalizedName, status);
     }
 
     public Optional<EmployeeAccountResponse> findById(long id){

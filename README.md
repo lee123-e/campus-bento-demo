@@ -7,6 +7,22 @@
 
 后端使用 Java 17、Spring Boot、Spring Security、MyBatis-Plus 和 SQL Server。前端使用 Vue 与 Vite。业务规则放在 Service，数据库访问放在 Mapper，Flyway 按顺序执行数据库迁移。
 
+## 员工列表查询
+
+登录商家后台后，可用 `GET /api/admin/employees` 查询员工列表。返回结构为 `Result<List<EmployeeListItemResponse>>`，列表放在响应的 `data` 字段中。
+
+| 请求 | 行为 |
+| --- | --- |
+| `/api/admin/employees` | 查询全部员工 |
+| `/api/admin/employees?name=张` | 按员工显示姓名模糊查询 |
+| `/api/admin/employees?status=0` | 查询停用员工（`1` 为启用） |
+| `/api/admin/employees?name=张&status=0` | 两个筛选条件同时生效 |
+
+`name` 和 `status` 都可以不传；没有匹配时返回空列表。每条记录包含 `id`、`username`、`displayName` 和 `status`，不返回密码字段。已有的详情接口 `GET /api/admin/employees?id=42` 保留。
+
+运行 `mvn -Dtest=EmployeeListHttpTest test` 可验证这些请求。测试使用隔离的 H2 内存库（SQL Server 兼容模式）和模拟员工数据，不读写本机 SQL Server。四种组合的 HTTP 响应保存在 `target/employee-list-http-evidence.json`。
+
+
 ## 本地运行
 
 准备 JDK 17、Maven 3.6.3 或以上、Node.js 24 和 SQL Server。项目默认连接本机 `127.0.0.1:1433`，使用 Windows 集成认证。
