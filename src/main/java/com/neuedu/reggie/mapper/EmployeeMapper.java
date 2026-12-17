@@ -37,5 +37,8 @@ public interface EmployeeMapper {
             """ )
     Optional<EmployeeAccountResponse> findById(@Param("id") long id);
 
+    // 2026-12-17 新增：员工批量停用。更新语句在 EmployeeMapper.xml 的 batchDisable 中。
+    int batchDisable(@Param("ids") List<Long> ids);
+
     List<EmployeeListItemResponse> list(@Param("name") String name, @Param("status") Integer status);
 }

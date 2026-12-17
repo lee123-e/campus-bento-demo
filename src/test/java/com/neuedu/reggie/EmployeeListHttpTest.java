@@ -97,6 +97,68 @@ class EmployeeListHttpTest {
         Files.writeString(evidenceFile, json.writerWithDefaultPrettyPrinter().writeValueAsString(evidence));
     }
 
+    // 2026-12-17 新增：员工批量停用测试。检查选中才更新、不得停用自己、重复请求不再更新。
+    @Test
+    void batchDisableOnlyChangesRequestedActiveAccounts() throws Exception {
+        try (Connection connection = dataSource.getConnection();
+             var statement = connection.createStatement()) {
+            statement.executeUpdate("UPDATE dbo.employee SET enabled = 1 WHERE id IN (3, 4)");
+        }
+
+        assertEquals(204, login("test-admin").statusCode());
+        assertEquals(403, disable("{\"ids\":[2,3]}", null).statusCode());
+        var csrf = json.readTree(get("/api/admin/csrf").body());
+
+        for (String invalid : List.of("{}", "{\"ids\":[]}", "{\"ids\":[0]}", "{\"ids\":[null]}")) {
+            assertEquals(400, disable(invalid, csrf).statusCode(), invalid);
+        }
+        assertEquals(409, disable("{\"ids\":[1,2]}", csrf).statusCode());
+        assertEquals(Map.of(1, 1, 2, 1, 3, 1, 4, 1), statuses());
+
+        var first = disable("{\"ids\":[2,3,3,999]}", csrf);
+        assertEquals(200, first.statusCode(), first.body());
+        var body = json.readTree(first.body());
+        assertEquals(200, body.path("code").asInt());
+        assertEquals(2, body.path("data").path("updatedCount").asInt(-1));
+        assertEquals(Map.of(1, 1, 2, 0, 3, 0, 4, 1), statuses());
+
+        var repeated = disable("{\"ids\":[2,3]}", csrf);
+        assertEquals(200, repeated.statusCode(), repeated.body());
+        assertEquals(0, json.readTree(repeated.body()).path("data").path("updatedCount").asInt(-1));
+        assertEquals(401, login("zhang-san").statusCode());
+    }
+
+    private HttpResponse<String> login(String username) throws Exception {
+        var csrfResponse = get("/api/admin/csrf");
+        assertEquals(200, csrfResponse.statusCode(), csrfResponse.body());
+        var csrf = json.readTree(csrfResponse.body());
+        return client.send(HttpRequest.newBuilder(url("/api/admin/login"))
+                .header("Content-Type", "application/x-www-form-urlencoded")
+                .header(csrf.path("headerName").asText(), csrf.path("token").asText())
+                .POST(HttpRequest.BodyPublishers.ofString("username=" + username + "&password=" + TEST_PASSWORD))
+                .build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private HttpResponse<String> disable(String data, JsonNode csrf) throws Exception {
+        var request = HttpRequest.newBuilder(url(ENDPOINT + "/batch-disable"))
+                .header("Content-Type", "application/json")
+                .method("PATCH", HttpRequest.BodyPublishers.ofString(data));
+        if (csrf != null) {
+            request.header(csrf.path("headerName").asText(), csrf.path("token").asText());
+        }
+        return client.send(request.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private Map<Integer, Integer> statuses() throws Exception {
+        var response = get(ENDPOINT);
+        assertEquals(200, response.statusCode(), response.body());
+        Map<Integer, Integer> statuses = new LinkedHashMap<>();
+        for (JsonNode employee : json.readTree(response.body()).path("data")) {
+            statuses.put(employee.path("id").asInt(), employee.path("status").asInt());
+        }
+        return statuses;
+    }
+
     private void checkList(String title, String query, List<Integer> expected, List<Map<String, Object>> evidence)
             throws Exception {
         var response = get(ENDPOINT + query);

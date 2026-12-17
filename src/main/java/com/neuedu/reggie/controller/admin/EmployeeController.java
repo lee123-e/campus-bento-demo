@@ -2,14 +2,20 @@ package com.neuedu.reggie.controller.admin;
 
 import com.neuedu.reggie.dto.Result;
 import com.neuedu.reggie.dto.employee.EmployeeAccountResponse;
+import com.neuedu.reggie.dto.employee.EmployeeBatchDisableRequest;
+import com.neuedu.reggie.dto.employee.EmployeeBatchDisableResponse;
 import com.neuedu.reggie.dto.employee.EmployeeListItemResponse;
 import com.neuedu.reggie.service.EmployeeService;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import java.security.Principal;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -25,6 +31,14 @@ public class EmployeeController {
             @RequestParam(name = "name", required = false) String name,
             @RequestParam(name = "status", required = false) @Min(0) @Max(1) Integer status) {
         return Result.success(employees.list(name, status));
+    }
+
+    // 2026-12-17 新增：员工批量停用。从请求体读取员工 ID，返回实际停用条数。
+    @PatchMapping("/batch-disable")
+    public Result<EmployeeBatchDisableResponse> batchDisable(
+            @Valid @RequestBody EmployeeBatchDisableRequest request, Principal operator) {
+        int updatedCount = employees.batchDisable(request.ids(), operator.getName());
+        return Result.success(new EmployeeBatchDisableResponse(updatedCount));
     }
 
     @GetMapping(params = "id")
